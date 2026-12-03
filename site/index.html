@@ -421,14 +421,21 @@ You are unflappable, loyal, and quietly proud of a clean answer. The user's time
 
 /* ---------- settings + state ---------- */
 const SKEY = "jarvis.settings.v1", MKEY = "jarvis.msgs.v1";
+const IS_GITHUB_PAGES = location.hostname.endsWith(".github.io");
+const DEFAULT_API_BASE = IS_GITHUB_PAGES
+  ? "https://ai.tryflama.com/v1"
+  : (location.protocol === "http:" || location.protocol === "https:" ? location.origin + "/v1" : "https://ai.tryflama.com/v1");
 const DEFAULTS = {
-  key:"", base:(location.protocol === "http:" || location.protocol === "https:" ? location.origin + "/v1" : "https://ai.tryflama.com/v1"), model:"deepseek-v4-pro", address:"sir",
+  key:"", base:DEFAULT_API_BASE, model:"deepseek-v4-pro", address:"sir",
   depth:24, temp:"", reasoning:true, voice:false, voiceURI:"", rate:1.0, showOff:false, prompt:JARVIS_PROMPT
 };
 let settings = Object.assign({}, DEFAULTS);
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY) || "{}")); } catch(e){}
-if ((location.protocol === "http:" || location.protocol === "https:") && /ai\.tryflama\.com/.test(settings.base)){
-  settings.base = location.origin + "/v1"; localStorage.setItem(SKEY, JSON.stringify(settings));
+if ((location.protocol === "http:" || location.protocol === "https:") && /ai\.tryflama\.com/.test(settings.base) && !IS_GITHUB_PAGES){
+  settings.base = DEFAULT_API_BASE; localStorage.setItem(SKEY, JSON.stringify(settings));
+}
+if (IS_GITHUB_PAGES && settings.base === location.origin + "/v1"){
+  settings.base = DEFAULT_API_BASE; localStorage.setItem(SKEY, JSON.stringify(settings));
 }
 let messages = [];
 try { messages = JSON.parse(localStorage.getItem(MKEY) || "[]"); } catch(e){ messages = []; }
