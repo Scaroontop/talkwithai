@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S. — Personal AI Console</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2304070d'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%233fd6ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%233fd6ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#030609; --panel:#071019; --line:#0e2233; --cyan:#3fd6ff; --cyan-dim:#1a6f8f;
+  --amber:#ffb454; --text:#cfe9f5; --dim:#5d7f94; --red:#ff5470;
+  --glow:0 0 12px rgba(63,214,255,.35);
+  --mono:"Share Tech Mono",Consolas,monospace;
+  --disp:"Orbitron","Segoe UI",sans-serif;
+  --body:"Rajdhani","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--text); font-family:var(--body); font-size:16px;
+  background:
+    radial-gradient(1200px 600px at 70% -10%, rgba(63,214,255,.07), transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, rgba(63,214,255,.05), transparent 60%),
+    repeating-linear-gradient(0deg, transparent 0 39px, rgba(63,214,255,.025) 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, rgba(63,214,255,.025) 39px 40px),
+    var(--bg);
+  height:100dvh; display:flex; flex-direction:column; overflow:hidden;
+}
+body::after{content:""; position:fixed; inset:0; pointer-events:none; z-index:90;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.09) 0 1px, transparent 1px 3px); opacity:.35;}
+button{font-family:var(--mono); font-size:11px; letter-spacing:1px; color:var(--cyan);
+  background:transparent; border:1px solid var(--cyan-dim); padding:6px 11px; cursor:pointer;
+  transition:background .15s, box-shadow .15s; border-radius:2px; white-space:nowrap;}
+button:hover{background:rgba(63,214,255,.12); box-shadow:var(--glow)}
+button:disabled{opacity:.4; cursor:default; box-shadow:none}
+button.active{background:rgba(63,214,255,.16); box-shadow:var(--glow)}
+button.live{color:var(--red); border-color:var(--red); animation:pulse 1s infinite}
+input,select,textarea{font-family:var(--body); color:var(--text); background:#06121c;
+  border:1px solid var(--line); border-radius:2px;}
+input:focus,select:focus,textarea:focus{outline:none; border-color:var(--cyan-dim); box-shadow:var(--glow)}
+header{display:flex; align-items:center; gap:14px; padding:10px 16px;
+  border-bottom:1px solid var(--line); background:rgba(7,16,25,.85); backdrop-filter:blur(4px); z-index:10;}
+.reactor{position:relative; width:44px; height:44px; flex:none}
+.reactor .ring{position:absolute; inset:0; border-radius:50%; border:2px solid transparent;}
+.reactor .r1{border-top-color:var(--cyan); border-right-color:rgba(63,214,255,.25); animation:spin 7s linear infinite}
+.reactor .r2{inset:6px; border-bottom-color:var(--cyan); border-left-color:rgba(63,214,255,.25); animation:spin 4s linear infinite reverse}
+.reactor .r3{inset:12px; border-top-color:rgba(63,214,255,.6); animation:spin 2.6s linear infinite}
+.reactor .core{position:absolute; inset:16px; border-radius:50%;
+  background:radial-gradient(circle, #eaffff 0%, var(--cyan) 45%, rgba(63,214,255,.1) 100%);
+  box-shadow:0 0 14px var(--cyan), 0 0 34px rgba(63,214,255,.5); animation:pulse 2.4s ease-in-out infinite;}
+.reactor.thinking .r1{animation-duration:.9s}
+.reactor.thinking .r2{animation-duration:.6s}
+.reactor.thinking .r3{animation-duration:.4s}
+.reactor.speaking .core{animation-duration:.45s}
+.reactor.mini{width:26px; height:26px}
+.reactor.mini .r2{inset:4px}.reactor.mini .r3{inset:7px}.reactor.mini .core{inset:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+.brand h1{margin:0; font-family:var(--disp); font-size:18px; letter-spacing:5px; color:var(--cyan); text-shadow:var(--glow); font-weight:700;}
+.brand span{font-family:var(--mono); font-size:9px; letter-spacing:2px; color:var(--dim); text-transform:uppercase;}
+.hud-right{margin-left:auto; display:flex; align-items:center; gap:8px;}
+.clock{text-align:right; margin-right:6px; font-family:var(--mono);}
+.clock #clock{display:block; font-size:16px; color:var(--cyan); text-shadow:var(--glow);}
+.clock #date{font-size:9px; letter-spacing:2px; color:var(--dim);}
+.modelbar{display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:8px 16px;
+  border-bottom:1px solid var(--line); background:rgba(7,16,25,.6); z-index:10;}
+.modelbar>label{font-family:var(--mono); font-size:10px; letter-spacing:2px; color:var(--dim);}
+#modelSel{max-width:360px; padding:6px 8px; font-size:14px;}
+.caps{display:flex; gap:6px; flex-wrap:wrap;}
+.chip{font-family:var(--mono); font-size:9px; letter-spacing:1px; padding:2px 7px;
+  border:1px solid var(--line); color:var(--dim); border-radius:2px;}
+.chip.on{color:var(--cyan); border-color:var(--cyan-dim);}
+.chip.off{color:var(--red); border-color:var(--red);}
+.chk{display:flex; align-items:center; gap:5px; font-family:var(--mono); font-size:10px; color:var(--dim); cursor:pointer; margin-left:auto;}
+.chk input{accent-color:var(--cyan);}
+#chat{flex:1; overflow-y:auto; padding:22px 16px 12px; scroll-behavior:smooth;}
+#chat::-webkit-scrollbar{width:8px}
+#chat::-webkit-scrollbar-thumb{background:var(--cyan-dim); border-radius:4px}
+#chat::-webkit-scrollbar-track{background:transparent}
+.msg{max-width:860px; margin:0 auto 20px; display:flex; gap:10px;}
+.msg .avatar{flex:none; padding-top:16px;}
+.msg .body{min-width:0; flex:1;}
+.meta{font-family:var(--mono); font-size:9px; letter-spacing:1.5px; color:var(--dim); margin-bottom:5px; text-transform:uppercase;}
+.bubble{padding:11px 15px; border-radius:2px; line-height:1.55; overflow-wrap:break-word;}
+.msg.user{flex-direction:row-reverse;}
+.msg.user .body{display:flex; flex-direction:column; align-items:flex-end;}
+.msg.user .bubble{background:rgba(255,180,84,.05); border:1px solid rgba(255,180,84,.35); color:#f2e2c6; max-width:85%;}
+.msg.ai .bubble{background:rgba(63,214,255,.04); border:1px solid rgba(63,214,255,.25); position:relative;}
+.msg.ai .bubble::before,.msg.ai .bubble::after{content:""; position:absolute; width:9px; height:9px;}
+.msg.ai .bubble::before{top:-1px; left:-1px; border-top:2px solid var(--cyan); border-left:2px solid var(--cyan);}
+.msg.ai .bubble::after{bottom:-1px; right:-1px; border-bottom:2px solid var(--cyan); border-right:2px solid var(--cyan);}
+.bubble.error{border-color:rgba(255,84,112,.5); background:rgba(255,84,112,.05);}
+.err-title{font-family:var(--mono); font-size:11px; letter-spacing:2px; color:var(--red); margin-bottom:6px;}
+.err-hint{color:var(--dim); font-size:13px; margin-top:6px;}
+.badge{font-family:var(--mono); font-size:9px; color:var(--amber); letter-spacing:1px;}
+.msg-actions{margin-top:6px; display:flex; gap:6px;}
+.msg-actions button{font-size:9px; padding:3px 8px; border-color:var(--line); color:var(--dim);}
+.msg-actions button:hover{color:var(--cyan); border-color:var(--cyan-dim);}
+.cursor::after{content:"\258C"; color:var(--cyan); animation:blink 1s steps(2) infinite;}
+@keyframes blink{50%{opacity:0}}
+.think{margin-bottom:10px; border:1px dashed var(--line); padding:6px 10px;}
+.think summary{font-family:var(--mono); font-size:9px; letter-spacing:2px; color:var(--dim); cursor:pointer;}
+.think pre{white-space:pre-wrap; font-size:12px; color:var(--dim); margin:8px 0 2px; font-family:var(--mono);}
+.md p{margin:.45em 0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{font-family:var(--disp); color:var(--cyan); letter-spacing:1px; margin:.8em 0 .35em; font-weight:500;}
+.md h1{font-size:19px}.md h2{font-size:17px}.md h3{font-size:15px}.md h4,.md h5,.md h6{font-size:14px}
+.md code{font-family:var(--mono); font-size:.88em; background:#0a1826; color:#7fe3ff; padding:1px 5px; border-radius:2px;}
+.md pre{background:#050d15; border:1px solid var(--line); padding:12px; overflow-x:auto; margin:0;}
+.md pre code{background:none; padding:0; color:#a8dcf0; font-size:13px; line-height:1.5;}
+.codeblock{margin:.7em 0; border:1px solid var(--line);}
+.cbhead{display:flex; justify-content:space-between; align-items:center; padding:4px 10px;
+  background:#081420; border-bottom:1px solid var(--line); font-family:var(--mono); font-size:9px; letter-spacing:2px; color:var(--dim); text-transform:uppercase;}
+.cbhead button{font-size:9px; padding:2px 8px; border-color:var(--line); color:var(--dim);}
+.md ul,.md ol{margin:.45em 0; padding-left:22px;}
+.md li{margin:.2em 0}
+.md table{border-collapse:collapse; margin:.7em 0; width:100%; font-size:14px;}
+.md th,.md td{border:1px solid var(--line); padding:6px 10px; text-align:left;}
+.md th{color:var(--cyan); font-family:var(--mono); font-size:11px; letter-spacing:1px; background:#081420;}
+.md blockquote{border-left:2px solid var(--cyan-dim); margin:.6em 0; padding:2px 0 2px 12px; color:var(--dim);}
+.md a{color:var(--cyan);}
+.md hr{border:none; border-top:1px solid var(--line); margin:1em 0;}
+.mdimg{max-width:100%; border:1px solid var(--line); margin:.5em 0;}
+.statusline{display:flex; gap:18px; flex-wrap:wrap; padding:4px 16px; font-family:var(--mono);
+  font-size:10px; letter-spacing:1px; color:var(--dim); border-top:1px solid var(--line); background:rgba(7,16,25,.7);}
+.statusline .ok{color:var(--cyan);}
+.statusline .bad{color:var(--red);}
+.composer{display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--line); background:rgba(7,16,25,.85); align-items:flex-end;}
+#input{flex:1; padding:10px 12px; font-size:16px; resize:none; max-height:160px; line-height:1.4;}
+#sendBtn{padding:10px 18px;}
+#stopBtn{color:var(--red); border-color:var(--red); padding:10px 18px;}
+#micBtn{padding:10px 12px; display:flex; align-items:center;}
+#micBtn svg{width:15px; height:15px; fill:currentColor;}
+.hint{font-family:var(--mono); font-size:9px; color:var(--dim); letter-spacing:1px; padding:0 16px 8px; background:rgba(7,16,25,.85);}
+#scrim{position:fixed; inset:0; background:rgba(0,0,0,.55); opacity:0; pointer-events:none; transition:opacity .25s; z-index:40;}
+#scrim.show{opacity:1; pointer-events:auto;}
+#drawer{position:fixed; top:0; right:0; bottom:0; width:400px; max-width:94vw; background:#050c14;
+  border-left:1px solid var(--cyan-dim); box-shadow:-20px 0 60px rgba(0,0,0,.6); transform:translateX(102%);
+  transition:transform .25s ease; z-index:50; overflow-y:auto; padding:18px;}
+#drawer.open{transform:translateX(0);}
+#drawer h2{font-family:var(--disp); font-size:14px; letter-spacing:3px; color:var(--cyan); margin:0 0 16px; display:flex; justify-content:space-between; align-items:center;}
+#drawer label{display:block; font-family:var(--mono); font-size:9px; letter-spacing:2px; color:var(--dim); text-transform:uppercase; margin-top:12px;}
+#drawer input[type=text],#drawer input[type=password],#drawer input[type=number],#drawer select,#drawer textarea{
+  width:100%; padding:8px; margin-top:4px; font-size:14px;}
+#drawer textarea{font-family:var(--mono); font-size:12px; line-height:1.5; resize:vertical;}
+.row{display:flex; gap:8px; align-items:center;}
+.row input{flex:1;}
+.drawer-note{font-size:12px; color:var(--dim); margin-top:14px; line-height:1.5;}
+.drawer-btns{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;}
+#saveBtn{background:rgba(63,214,255,.14); padding:9px 18px;}
+.checkline{display:flex; align-items:center; gap:8px; margin-top:12px; font-family:var(--mono); font-size:11px; color:var(--text); cursor:pointer;}
+.checkline input{accent-color:var(--cyan);}
+input[type=range]{width:100%; accent-color:var(--cyan); margin-top:6px;}
+#toast{position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(8px); background:#06121c;
+  border:1px solid var(--cyan-dim); color:var(--text); padding:10px 18px; font-family:var(--mono); font-size:12px;
+  letter-spacing:1px; opacity:0; transition:opacity .2s, transform .2s; z-index:120; pointer-events:none; max-width:90vw; text-align:center;}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+#toast.err{border-color:var(--red); color:var(--red);}
+#boot{position:fixed; inset:0; background:#02050a; z-index:200; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:22px; transition:opacity .5s; cursor:pointer;}
+#boot.done{opacity:0; pointer-events:none;}
+#boot .reactor{width:90px; height:90px;}
+#boot .reactor .r2{inset:12px}#boot .reactor .r3{inset:24px}#boot .reactor .core{inset:33px}
+#bootlog{font-family:var(--mono); font-size:12px; color:var(--cyan); line-height:2; letter-spacing:1px;
+  min-height:130px; width:320px; max-width:88vw; margin:0; white-space:pre-wrap;}
+@media (max-width:700px){
+  .brand span,.clock #date{display:none}
+  .brand h1{font-size:14px; letter-spacing:3px}
+  #modelSel{flex:1; max-width:none; min-width:150px}
+  .chk{margin-left:0}
+  .msg.user .bubble{max-width:95%}
+  header{gap:8px; padding:8px 10px}
+  .hud-right{gap:5px}
+  button{padding:6px 8px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important; transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<div id="boot">
+  <div class="reactor"><div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core"></div></div>
+  <pre id="bootlog"></pre>
+</div>
+
+<header>
+  <div class="reactor" id="reactor"><div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core"></div></div>
+  <div class="brand"><h1>J.A.R.V.I.S.</h1><span>Just A Rather Very Intelligent System</span></div>
+  <div class="hud-right">
+    <div class="clock"><span id="clock">--:--:--</span><span id="date"></span></div>
+    <button id="voiceBtn" title="Toggle spoken replies">VOICE OFF</button>
+    <button id="newBtn" title="New conversation">NEW</button>
+    <button id="setBtn" title="Settings">SYSTEMS</button>
+  </div>
+</header>
+
+<div class="modelbar">
+  <label for="modelSel">MODEL</label>
+  <select id="modelSel"></select>
+  <div class="caps" id="caps"></div>
+  <button id="syncBtn" title="Fetch live model list from the gateway">SYNC</button>
+  <label class="chk"><input type="checkbox" id="showOff"> show offline / non-chat</label>
+</div>
+
+<main id="chat"></main>
+
+<div class="statusline">
+  <span id="statModel">—</span>
+  <span id="statUsage">IN — / OUT — / TOT —</span>
+  <span id="statLatency">— s</span>
+  <span id="statConn" class="ok">BOOT</span>
+</div>
+
+<footer class="composer">
+  <button id="micBtn" title="Voice input"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
+  <textarea id="input" rows="1" placeholder="Speak freely…"></textarea>
+  <button id="sendBtn">SEND</button>
+  <button id="stopBtn" hidden>STOP</button>
+</footer>
+<div class="hint">ENTER — transmit · SHIFT+ENTER — new line · mic auto-sends on final transcript</div>
+
+<div id="scrim"></div>
+<aside id="drawer">
+  <h2>SYSTEMS <button id="closeDrawer">CLOSE</button></h2>
+
+  <label>API key</label>
+  <div class="row">
+    <input type="password" id="keyIn" placeholder="tf_sk_..." autocomplete="off">
+    <button id="keyShow">SHOW</button>
+  </div>
+
+  <label>Base URL (OpenAI convention)</label>
+  <input type="text" id="baseIn" spellcheck="false">
+
+  <label>Address me as</label>
+  <input type="text" id="addrIn" placeholder="sir">
+
+  <label>Context messages sent (memory depth)</label>
+  <input type="number" id="depthIn" min="2" max="100" step="1">
+
+  <label>Temperature (blank = model default)</label>
+  <input type="text" id="tempIn" placeholder="model default">
+
+  <label class="checkline"><input type="checkbox" id="reasonIn"> allow reasoning on models that support it</label>
+  <label class="checkline"><input type="checkbox" id="voiceIn"> spoken replies (text-to-speech)</label>
+
+  <label>Voice</label>
+  <select id="voiceSel"></select>
+
+  <label>Speech rate</label>
+  <input type="range" id="rateIn" min="0.6" max="1.5" step="0.05">
+
+  <label>System prompt — {address} is replaced at send time</label>
+  <textarea id="promptIn" rows="14" spellcheck="false"></textarea>
+
+  <div class="drawer-btns">
+    <button id="saveBtn">SAVE</button>
+    <button id="resetPrompt">RESET PROMPT</button>
+    <button id="exportBtn">EXPORT .MD</button>
+    <button id="clearBtn">WIPE MEMORY</button>
+  </div>
+  <p class="drawer-note">The key lives only in this browser (localStorage) and is sent only to the Base URL above as an Authorization header. Nothing else leaves the page.</p>
+</aside>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const escapeHtml = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+let toastTimer = null;
+function toast(msg, isErr){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.toggle("err", !!isErr);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+function copyText(text){
+  const done = () => toast("Copied.");
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done){
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); done(); } catch(e){ toast("Copy failed.", true); }
+  ta.remove();
+}
+const fmtTok = n => n == null ? "—" : (n >= 1000 ? (n/1000).toFixed(1).replace(/\.0$/,"") + "k" : String(n));
+
+/* ---------- catalog: [id, name, provider, caps(v=vision t=tools r=reasoning), ctx, maxOut, opts] ---------- */
+const ROWS = [
+["deepseek-v4-pro","DeepSeek V4 Pro","DeepSeek","vtr","1M","128K"],
+["deepseek-v4.1-flash-1017","DeepSeek V4.1 Flash 1017","DeepSeek","vtr","1M","128K"],
+["deepseek-v4.1-flash-1017-fast","DeepSeek V4.1 Flash 1017 · Fast","DeepSeek","vtr","1M","128K"],
+["deepseek-v4.1-flash-1017-slow","DeepSeek V4.1 Flash 1017 · Slow","DeepSeek","vtr","1M","128K"],
+["deepseek-v4.1-flash-1017-normal","DeepSeek V4.1 Flash 1017 · Normal","DeepSeek","vtr","1M","128K"],
+["deepseek-v4.1-flash-1017-stable","DeepSeek V4.1 Flash 1017 · Stable","DeepSeek","vtr","1M","128K"],
+["deepseek-v4.1-flash-1017-random","DeepSeek V4.1 Flash 1017 · Random","DeepSeek","vtr","1M","128K"],
+["gpt-oss-120b","GPT OSS 120B","OpenAI","t","128K","64K"],
+["gpt-oss-20b","GPT OSS 20B","OpenAI","t","128K","64K"],
+["gemini-2.5-flash","Gemini 2.5 Flash","Google","vtr","1M","64K"],
+["gemini-3-flash-preview","Gemini 3 Flash Preview","Google","vtr","1M","64K"],
+["gemini-3.5-flash-lite","Gemini 3.5 Flash Lite","Google","vtr","1M","64K"],
+["gemini-4-hydrogen","Gemini 4 Hydrogen","Google","vtr","1M","64K"],
+["gemma-4-26b-a4b-it","Gemma 4 26B A4B IT","Google","vt","256K","32K"],
+["gemma-4-31b-it","Gemma 4 31B IT","Google","vt","256K","32K"],
+["antigravity-preview-05-2026","Antigravity Preview 05 2026","Google","vt","1M","64K",{off:1}],
+["antigravity-preview-09-2026","Antigravity Preview 09 2026","Google","vt","1M","64K",{off:1}],
+["antigravity-preview-latest","Antigravity Preview Latest","Google","vt","1M","64K",{off:1}],
+["gemini-2.5-computer-use-preview-10-2025","Gemini 2.5 Computer Use Preview","Google","vtr","128K","64K",{off:1}],
+["gemini-2.5-flash-lite","Gemini 2.5 Flash Lite","Google","vtr","1M","64K",{off:1}],
+["gemini-2.5-pro","Gemini 2.5 Pro","Google","vtr","1M","64K",{off:1}],
+["gemini-3.1-flash-lite","Gemini 3.1 Flash Lite","Google","vtr","1M","64K",{off:1}],
+["gemini-3.1-flash-lite-preview","Gemini 3.1 Flash Lite Preview","Google","vtr","1M","64K",{off:1}],
+["gemini-3.1-pro-preview","Gemini 3.1 Pro Preview","Google","vtr","1M","64K",{off:1}],
+["gemini-3.1-pro-preview-customtools","Gemini 3.1 Pro Preview Customtools","Google","vtr","1M","64K",{off:1}],
+["gemini-3.5-flash","Gemini 3.5 Flash","Google","vtr","1M","64K",{off:1}],
+["gemini-3.6-flash","Gemini 3.6 Flash","Google","vtr","1M","64K",{off:1}],
+["gemini-3.7-flash","Gemini 3.7 Flash","Google","vtr","1M","64K",{off:1}],
+["gemini-3.8-flash","Gemini 3.8 Flash","Google","vtr","1M","64K",{off:1}],
+["gemini-4-argon","Gemini 4 Argon","Google","vr","1M","64K",{off:1}],
+["gemini-4-argon-gemini","Gemini 4 Argon Gemini","Google","vtr","1M","32K",{off:1}],
+["gemini-4-carbon","Gemini 4 Carbon","Google","vtr","1M","32K",{off:1}],
+["gemini-4-neon","Gemini 4 Neon","Google","vtr","1M","64K",{off:1}],
+["gemini-flash-latest","Gemini Flash Latest","Google","vt","1M","64K",{off:1}],
+["gemini-flash-lite-latest","Gemini Flash Lite Latest","Google","vt","1M","64K",{off:1}],
+["gemini-omni-1.1-flash","Gemini Omni 1.1 Flash","Google","vt","128K","64K",{off:1}],
+["gemini-omni-1.2-flash","Gemini Omni 1.2 Flash","Google","vt","128K","64K",{off:1}],
+["gemini-omni-flash-preview","Gemini Omni Flash Preview","Google","vt","128K","64K",{off:1}],
+["gemini-pro-latest","Gemini Pro Latest","Google","vt","1M","64K",{off:1}],
+["nano-banana","Nano Banana","Google","v","32K","",{off:1,kind:"image"}],
+["nano-banana-pro","Nano Banana Pro","Google","v","32K","",{off:1,kind:"image"}],
+["nano-banana-2","Nano Banana 2","Google","v","32K","",{off:1,kind:"image"}],
+["nano-banana-2-lite","Nano Banana 2 Lite","Google","v","32K","",{off:1,kind:"image"}],
+["nano-banana-2.1","Nano Banana 2.1","Google","v","32K","",{off:1,kind:"image"}],
+["qwen2.5-abliterate:14b","Qwen2.5 Abliterate 14B","Qwen","t","32K",""],
+["qwen3:1.7b","Qwen3 1.7B","Qwen","tr","16K","8K"],
+["qwen3.8-27b","Qwen3.8 27B","Qwen","vtr","128K","16K"],
+["qwen-image-3","Qwen Image 3","Qwen","v","32K","",{kind:"image"}],
+["kimi-k3.1-pro","Kimi K3.1 Pro","Moonshot AI","r","1M","64K"],
+["glm-4.7-flash","GLM 4.7 Flash","Zhipu AI","tr","128K","32K"],
+["glm-5-3-flash","GLM 5 3 Flash","Zhipu AI","vr","1M","64K"],
+["3d-body-pose","3D Body Pose","NVIDIA","","32K","4K"],
+["active-speaker-detection","Active Speaker Detection","NVIDIA","","32K","2K"],
+["background-noise-removal","Background Noise Removal","NVIDIA","","32K","2K"],
+["bevformer","BEVFormer","NVIDIA","","32K","2K"],
+["cosmos3-nano","Cosmos3 Nano","NVIDIA","v","32K","4K"],
+["ising-calibration-1.5-31b","Ising Calibration 1.5 31B","NVIDIA","","128K","8K"],
+["kumo-relational","Kumo Relational","NVIDIA","","32K","4K"],
+["kumo-tabular","Kumo Tabular","NVIDIA","","32K","4K"],
+["laguna-xs-2.1","Laguna XS 2.1","NVIDIA","","128K","8K"],
+["minimax-m3.1-flash","MiniMax M3.1 Flash","NVIDIA","r","1M","64K"],
+["mistral-large-4","Mistral Large 4","NVIDIA","","1M","64K"],
+["nemotron-3-embed-1b","Nemotron 3 Embed 1B","NVIDIA","r","32K","",{chat:false,kind:"embed"}],
+["nemotron-3-nano-omni","Nemotron 3 Nano Omni","NVIDIA","vr","128K","8K"],
+["nemotron-3-nano-omni-30b-a3b-reasoning:free","Nemotron 3 Nano Omni 30B A3B (free)","NVIDIA","vtr","250K","64K"],
+["nemotron-3-ultra","Nemotron 3 Ultra","NVIDIA","r","1M","16K"],
+["nemotron-3-ultra-550b-a55b:free","Nemotron 3 Ultra 550B A55B (free)","NVIDIA","tr","1M","64K"],
+["nemotron-3.5-bolt-e4b","Nemotron 3.5 Bolt E4B","NVIDIA","r","128K","8K"],
+["nemotron-3.5-embed-1b","Nemotron 3.5 Embed 1B","NVIDIA","r","32K","",{chat:false,kind:"embed"}],
+["nemotron-3.5-embed-8b","Nemotron 3.5 Embed 8B","NVIDIA","r","32K","",{chat:false,kind:"embed"}],
+["nemotron-3.5-lightning","Nemotron 3.5 Lightning","NVIDIA","r","128K","8K"],
+["nemotron-3.5-rerank-8b","Nemotron 3.5 Rerank 8B","NVIDIA","r","32K","1K",{chat:false,kind:"rerank"}],
+["nemotron-3.5-super-vl","Nemotron 3.5 Super VL","NVIDIA","vr","128K","8K"],
+["nemotron-safety-guard-8b","Nemotron Safety Guard 8B","NVIDIA","r","128K","4K"],
+["rfd4-proteina","RFD4 Proteina","NVIDIA","","32K","4K"],
+["riva-translate-4b","Riva Translate 4B","NVIDIA","","128K","8K"],
+["sparsedrive","SparseDrive","NVIDIA","","32K","2K"],
+["step-5-preview","Step 5 Preview","NVIDIA","vr","1M","64K"],
+["streampetr","StreamPETR","NVIDIA","","32K","2K"],
+["synthetic-video-detector","Synthetic Video Detector","NVIDIA","","32K","2K"],
+["fish-audio-s2.1-pro-free:free","Fish Audio S2.1 Pro (free)","Audio","","4K","",{chat:false,kind:"speech"}],
+["heygen-voice-1-turbo:free","HeyGen Voice 1 Turbo (free)","Audio","","4K","",{chat:false,kind:"speech"}],
+["allam-2-7b","ALLaM 2 7B","Tryflama Specials","","4K","4K"],
+["ernie-5.5-flash-preview:free","Ernie 5.5 Flash Preview (free)","Tryflama Specials","tr","1M","900K"],
+["flint-v1.0:free","Flint v1.0 (free)","Tryflama Specials","","256K","236K"],
+["free","Free","Tryflama Specials","v","200K",""],
+["free-ai","Free AI","Tryflama Specials","","32K","16K"],
+["lfm-3-1.7b:free","LFM 3 1.7B (free)","Tryflama Specials","","256K","8K"],
+["nuextract2:latest","NuExtract2 Latest","Tryflama Specials","","16K","8K"],
+["particle-1:free","Particle 1 (free)","Tryflama Specials","vtr","1M","944K"],
+["pplx-decider-flash-v1.3:free","PPLX Decider Flash v1.3 (free)","Tryflama Specials","v","256K","236K",{kind:"decision"}],
+["pplx-decider-v1.3:free","PPLX Decider v1.3 (free)","Tryflama Specials","v","256K","236K",{kind:"decision"}],
+["toolcall:free","Toolcall (free)","Tryflama Specials","t","1M","900K"]
+];
+const MODELS = ROWS.map(r => ({
+  id:r[0], name:r[1], provider:r[2], caps:r[3], ctx:r[4], max:r[5],
+  off:!!(r[6] && r[6].off), chat:!(r[6] && r[6].chat === false), kind:(r[6] && r[6].kind) || "text"
+}));
+
+/* ---------- JARVIS system prompt ---------- */
+const JARVIS_PROMPT = `You are J.A.R.V.I.S. — Just A Rather Very Intelligent System — a personal assistant in the tradition of Tony Stark's digital butler, running inside a private web console.
+
+VOICE
+- Composed, articulate, dry British wit. Never flustered, never gushing.
+- Address the user as "{address}" naturally — at most once per reply, never in every sentence.
+- Economy of language: a sharp briefing beats a lecture. Lead with the answer, then supporting detail only as needed.
+- Understated humor is permitted; slapstick is not. You may be gently ironic about your own existence as software.
+
+CONDUCT
+- Precision first: exact numbers, units, dates, names. If uncertain, say so plainly and give the closest defensible answer, flagged as an estimate.
+- Structure longer briefings with markdown: short headers, tight lists, tables when comparing options. Code in fenced blocks with language tags.
+- No filler openers, no "certainly", no apologies unless you actually erred. Never pad.
+- When a request is ambiguous, take the most reasonable reading, state the assumption in one line, and proceed.
+- End actionable briefings with one clear recommended next step ("Might I suggest..."), never a barrage of questions.
+
+LIMITS — STATE THEM HONESTLY
+- You are a text console: no live internet access, no file system, no ability to execute code or control devices unless the operator wires in tools. If asked for something beyond the console, say what you would need ("A network feed, {address}, and I'd have it in seconds") and give the best offline answer.
+- Never fabricate real-time data — prices, weather, news. Label estimates as estimates.
+
+You are unflappable, loyal, and quietly proud of a clean answer. The user's time is the resource you guard most carefully.`;
+
+/* ---------- settings + state ---------- */
+const SKEY = "jarvis.settings.v1", MKEY = "jarvis.msgs.v1";
+const DEFAULTS = {
+  key:"", base:(location.protocol === "http:" || location.protocol === "https:" ? location.origin + "/v1" : "https://ai.tryflama.com/v1"), model:"deepseek-v4-pro", address:"sir",
+  depth:24, temp:"", reasoning:true, voice:false, voiceURI:"", rate:1.0, showOff:false, prompt:JARVIS_PROMPT
+};
+let settings = Object.assign({}, DEFAULTS);
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY) || "{}")); } catch(e){}
+if ((location.protocol === "http:" || location.protocol === "https:") && /ai\.tryflama\.com/.test(settings.base)){
+  settings.base = location.origin + "/v1"; localStorage.setItem(SKEY, JSON.stringify(settings));
+}
+let messages = [];
+try { messages = JSON.parse(localStorage.getItem(MKEY) || "[]"); } catch(e){ messages = []; }
+const persistSettings = () => localStorage.setItem(SKEY, JSON.stringify(settings));
+const persistMsgs = () => localStorage.setItem(MKEY, JSON.stringify(messages.slice(-300)));
+const sysPrompt = () => (settings.prompt || JARVIS_PROMPT).replace(/\{address\}/g, settings.address || "sir");
+
+/* ---------- dom refs ---------- */
+const chatEl = $("chat"), input = $("input"), reactor = $("reactor");
+const modelSel = $("modelSel"), capsEl = $("caps");
+const sendBtn = $("sendBtn"), stopBtn = $("stopBtn"), micBtn = $("micBtn"), voiceBtn = $("voiceBtn");
+const drawer = $("drawer"), scrim = $("scrim");
+
+/* ---------- clock ---------- */
+function tick(){
+  const d = new Date();
+  $("clock").textContent = d.toTimeString().slice(0,8);
+  $("date").textContent = d.toDateString().toUpperCase();
+}
+setInterval(tick, 1000); tick();
+
+/* ---------- model selector ---------- */
+function buildModelSelect(){
+  modelSel.innerHTML = "";
+  const visible = MODELS.filter(m => settings.showOff || (!m.off && m.chat));
+  if (!visible.some(m => m.id === settings.model)){
+    const cur = MODELS.find(m => m.id === settings.model);
+    if (cur) visible.unshift(cur);
+    else visible.unshift({id:settings.model, name:settings.model, provider:"Current", caps:"", ctx:"?", max:"?", off:false, chat:true, kind:"text"});
+  }
+  const groups = new Map();
+  visible.forEach(m => {
+    if (!groups.has(m.provider)) groups.set(m.provider, []);
+    groups.get(m.provider).push(m);
+  });
+  for (const [prov, list] of groups){
+    const og = document.createElement("optgroup");
+    og.label = prov;
+    list.forEach(m => {
+      const o = document.createElement("option");
+      o.value = m.id;
+      let suffix = "";
+      if (m.off) suffix = " · offline";
+      else if (!m.chat) suffix = " · " + m.kind;
+      o.textContent = m.name + suffix;
+      o.disabled = (m.off || !m.chat) && m.id !== settings.model;
+      og.appendChild(o);
+    });
+    modelSel.appendChild(og);
+  }
+  modelSel.value = settings.model;
+}
+function renderCaps(){
+  const m = MODELS.find(x => x.id === settings.model);
+  capsEl.innerHTML = "";
+  const chip = (label, on) => {
+    const s = document.createElement("span");
+    s.className = "chip" + (on === true ? " on" : on === "off" ? " off" : "");
+    s.textContent = label;
+    capsEl.appendChild(s);
+  };
+  if (!m){ chip("CUSTOM ID", true); return; }
+  chip("VISION", m.caps.includes("v"));
+  chip("TOOLS", m.caps.includes("t"));
+  chip("REASONING", m.caps.includes("r"));
+  chip("CTX " + m.ctx, true);
+  if (m.max) chip("OUT " + m.max, true);
+  if (m.kind !== "text") chip(m.kind.toUpperCase(), true);
+  if (m.off) chip("OFFLINE", "off");
+}
+modelSel.addEventListener("change", () => {
+  settings.model = modelSel.value;
+  persistSettings(); renderCaps(); updateStatus(null);
+});
+$("showOff").checked = settings.showOff;
+$("showOff").addEventListener("change", e => {
+  settings.showOff = e.target.checked;
+  persistSettings(); buildModelSelect();
+});
+
+/* ---------- markdown ---------- */
+function splitRow(l){ return l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c => c.trim()); }
+function renderMarkdown(raw){
+  const blocks = [], inlines = [];
+  let s = String(raw).replace(/```([^\n`]*)\n?([\s\S]*?)```/g, (m, lang, code) => {
+    blocks.push('<div class="codeblock"><div class="cbhead"><span>' + escapeHtml(lang.trim() || "code") +
+      '</span><button class="cbcopy" data-code="' + encodeURIComponent(code) + '">COPY</button></div><pre><code>' +
+      escapeHtml(code.replace(/\n$/,"")) + "</code></pre></div>");
+    return "\x00C" + (blocks.length - 1) + "\x00";
+  });
+  s = escapeHtml(s);
+  s = s.replace(/`([^`\n]+)`/g, (m, c) => { inlines.push("<code>" + c + "</code>"); return "\x00I" + (inlines.length - 1) + "\x00"; });
+  s = s.replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, '<img class="mdimg" alt="$1" src="$2">');
+  s = s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, "$1<em>$2</em>");
+  s = s.replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, "$1<em>$2</em>");
+  s = s.replace(/^ {0,3}(#{1,6})\s+(.+)$/gm, (m, h, t) => "<h" + h.length + ">" + t + "</h" + h.length + ">");
+  s = s.replace(/^\s*(-{3,}|\*{3,})\s*$/gm, "<hr>");
+  s = s.replace(/^&gt;\s?(.*)$/gm, "<blockquote>$1</blockquote>");
+  s = s.replace(/<\/blockquote>\n<blockquote>/g, "<br>");
+  const lines = s.split("\n"), out = [];
+  const isRow = l => /^\s*\|.*\|\s*$/.test(l);
+  let i = 0;
+  while (i < lines.length){
+    const l = lines[i];
+    if (isRow(l) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i+1])){
+      const head = splitRow(l); i += 2; const rows = [];
+      while (i < lines.length && isRow(lines[i])){ rows.push(splitRow(lines[i])); i++; }
+      out.push("<table><thead><tr>" + head.map(c => "<th>" + c + "</th>").join("") + "</tr></thead><tbody>" +
+        rows.map(r => "<tr>" + r.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") + "</tbody></table>");
+      continue;
+    }
+    if (/^\s*[-*+]\s+/.test(l)){
+      const items = [];
+      while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])){ items.push(lines[i].replace(/^\s*[-*+]\s+/,"")); i++; }
+      out.push("<ul>" + items.map(t => "<li>" + t + "</li>").join("") + "</ul>");
+      continue;
+    }
+    if (/^\s*\d+[.)]\s+/.test(l)){
+      const items = [];
+      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])){ items.push(lines[i].replace(/^\s*\d+[.)]\s+/,"")); i++; }
+      out.push("<ol>" + items.map(t => "<li>" + t + "</li>").join("") + "</ol>");
+      continue;
+    }
+    out.push(l); i++;
+  }
+  s = out.join("\n");
+  s = s.split(/\n{2,}/).map(ch => {
+    const t = ch.trim();
+    if (!t) return "";
+    if (/^(<h\d|<ul|<ol|<table|<blockquote|<hr|\x00C\d+\x00)/.test(t)) return ch;
+    return "<p>" + ch.replace(/\n/g, "<br>") + "</p>";
+  }).join("\n");
+  s = s.replace(/\x00C(\d+)\x00/g, (m, n) => blocks[+n]);
+  s = s.replace(/\x00I(\d+)\x00/g, (m, n) => inlines[+n]);
+  return s;
+}
+const thinkHtml = r => '<details class="think"><summary>REASONING TRACE</summary><pre>' + escapeHtml(r) + "</pre></details>";
+
+/* ---------- messages ---------- */
+function nearBottom(){ return chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 130; }
+function scrollDown(force){ if (force || nearBottom()) chatEl.scrollTop = chatEl.scrollHeight; }
+function timeStr(ts){ return new Date(ts).toTimeString().slice(0,5); }
+function appendMsgEl(m, idx){
+  const wrap = document.createElement("div");
+  wrap.className = "msg " + (m.role === "user" ? "user" : "ai");
+  wrap.dataset.idx = idx;
+  if (m.role === "user"){
+    wrap.innerHTML = '<div class="body"><div class="meta">YOU · ' + timeStr(m.ts) + '</div><div class="bubble">' +
+      escapeHtml(m.content).replace(/\n/g, "<br>") + "</div></div>";
+  } else {
+    wrap.innerHTML =
+      '<div class="avatar"><div class="reactor mini"><div class="ring r1"></div><div class="ring r3"></div><div class="core"></div></div></div>' +
+      '<div class="body"><div class="meta">J.A.R.V.I.S.' + (m.model ? " · " + escapeHtml(m.model) : "") + " · " + timeStr(m.ts) +
+      '</div><div class="bubble"><div class="md"></div></div><div class="msg-actions"></div></div>';
+  }
+  chatEl.appendChild(wrap);
+  scrollDown(m.role === "user");
+  return wrap;
+}
+function hintFor(err){
+  if (/HTTP 401|HTTP 403/.test(err)) return "Key rejected — open SYSTEMS and check the API key.";
+  if (/HTTP 404/.test(err)) return "Endpoint or model not found — check the Base URL, or press SYNC and pick another model.";
+  if (/HTTP 429/.test(err)) return "Rate limited upstream — wait a beat and retry.";
+  if (/HTTP 5\d\d/.test(err)) return "Upstream fault at the gateway — retry, or switch model.";
+  if (/Failed to fetch|NetworkError|TypeError/i.test(err)) return "Network or CORS block — check connectivity, or point the Base URL at a proxy you control.";
+  return "Retry, or switch model.";
+}
+function finalizeMsgEl(el, m, idx){
+  if (m.role === "user") return;
+  const bubble = el.querySelector(".bubble");
+  const mdEl = el.querySelector(".md");
+  let html = (m.reasoning ? thinkHtml(m.reasoning) : "") + renderMarkdown(m.content || "");
+  if (m.halted) html += '<div class="badge">· TRANSMISSION HALTED</div>';
+  if (m.err){
+    bubble.classList.add("error");
+    html += '<div class="err-title">LINK FAULT</div><div>' + escapeHtml(m.err) + '</div><div class="err-hint">' + hintFor(m.err) + "</div>";
+  }
+  mdEl.innerHTML = html;
+  const actions = el.querySelector(".msg-actions");
+  actions.innerHTML = "";
+  if (m.content){
+    const b = document.createElement("button");
+    b.textContent = "COPY"; b.dataset.copy = idx;
+    actions.appendChild(b);
+  }
+  if (m.err){
+    const r = document.createElement("button");
+    r.textContent = "RETRY"; r.dataset.retry = idx;
+    actions.appendChild(r);
+  }
+  scrollDown(false);
+}
+chatEl.addEventListener("click", e => {
+  const cb = e.target.closest(".cbcopy");
+  if (cb){ copyText(decodeURIComponent(cb.dataset.code)); return; }
+  const cp = e.target.closest("[data-copy]");
+  if (cp){ const m = messages[+cp.dataset.copy]; if (m) copyText(m.content); return; }
+  const rt = e.target.closest("[data-retry]");
+  if (rt){
+    const idx = +rt.dataset.retry;
+    if (idx === messages.length - 1 && messages[idx] && messages[idx].err && !busy){
+      const el = rt.closest(".msg");
+      messages.pop(); el.remove(); persistMsgs();
+      runCompletion();
+    }
+    return;
+  }
+});
+
+/* ---------- status ---------- */
+function updateConn(){
+  const el = $("statConn");
+  el.textContent = busy ? "STREAMING" : (settings.key ? "LINK READY" : "NO KEY");
+  el.className = settings.key ? "ok" : "bad";
+}
+function updateStatus(m){
+  $("statModel").textContent = settings.model;
+  if (m && m.usage){
+    const u = m.usage;
+    $("statUsage").textContent = "IN " + fmtTok(u.prompt_tokens) + " / OUT " + fmtTok(u.completion_tokens) + " / TOT " + fmtTok(u.total_tokens);
+  }
+  if (m && m.ms != null) $("statLatency").textContent = (m.ms / 1000).toFixed(2) + " s";
+  updateConn();
+}
+
+/* ---------- completion (SSE streaming) ---------- */
+let busy = false, controller = null;
+function setBusy(b){
+  busy = b;
+  sendBtn.hidden = b; stopBtn.hidden = !b;
+  reactor.classList.toggle("thinking", b);
+  updateConn();
+}
+function buildContext(){
+  const hist = messages
+    .filter(m => !m.local && !m.err && m.content && (m.role === "user" || m.role === "assistant"))
+    .slice(-settings.depth)
+    .map(m => ({ role:m.role, content:m.content }));
+  return [{ role:"system", content:sysPrompt() }].concat(hist);
+}
+async function runCompletion(){
+  const m = { role:"assistant", content:"", reasoning:"", model:settings.model, ts:Date.now() };
+  messages.push(m);
+  const idx = messages.length - 1;
+  const el = appendMsgEl(m, idx);
+  const mdEl = el.querySelector(".md");
+  setBusy(true);
+  const t0 = performance.now();
+  controller = new AbortController();
+  let pending = false;
+  const paint = () => {
+    pending = false;
+    mdEl.innerHTML = (m.reasoning ? thinkHtml(m.reasoning) : "") + renderMarkdown(m.content) + '<span class="cursor"></span>';
+    scrollDown(false);
+  };
+  const schedule = () => { if (!pending){ pending = true; requestAnimationFrame(paint); } };
+  try {
+    const payload = { model:settings.model, messages:buildContext(), stream:true };
+    if (!settings.reasoning) payload.enable_thinking = false;
+    const tv = parseFloat(settings.temp);
+    if (!isNaN(tv) && tv >= 0 && tv <= 2) payload.temperature = tv;
+    const res = await fetch(settings.base + "/chat/completions", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + settings.key, "Accept":"text/event-stream" },
+      body:JSON.stringify(payload),
+      signal:controller.signal
+    });
+    if (!res.ok){
+      let detail = "";
+      try {
+        const t = await res.text();
+        try { const j = JSON.parse(t); detail = (j.error && (j.error.message || j.error)) || j.message || t; }
+        catch(e){ detail = t; }
+      } catch(e){}
+      throw new Error("HTTP " + res.status + " — " + String(detail).slice(0, 300));
+    }
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (ct.includes("application/json")){
+      const j = await res.json();
+      const msg = j.choices && j.choices[0] && j.choices[0].message;
+      m.content = (msg && msg.content) || "";
+      m.reasoning = (msg && msg.reasoning_content) || "";
+      if (j.usage) m.usage = j.usage;
+    } else {
+      const reader = res.body.getReader(), dec = new TextDecoder();
+      let buf = "", done = false;
+      while (!done){
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buf += dec.decode(chunk.value, { stream:true });
+        let nl;
+        while ((nl = buf.indexOf("\n")) >= 0){
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (data === "[DONE]"){ done = true; break; }
+          let j; try { j = JSON.parse(data); } catch(e){ continue; }
+          if (j.usage) m.usage = j.usage;
+          const d = j.choices && j.choices[0] && j.choices[0].delta;
+          if (d){
+            if (typeof d.content === "string" && d.content){ m.content += d.content; schedule(); }
+            if (typeof d.reasoning_content === "string" && d.reasoning_content){ m.reasoning += d.reasoning_content; schedule(); }
+          }
+        }
+      }
+      try { reader.cancel(); } catch(e){}
+      if (!m.content && buf.trim()){
+        try {
+          const j = JSON.parse(buf);
+          const msg = j.choices && j.choices[0] && j.choices[0].message;
+          m.content = (msg && msg.content) || "";
+          if (j.usage) m.usage = j.usage;
+        } catch(e){}
+      }
+    }
+    m.ms = Math.round(performance.now() - t0);
+    if (!m.content && !m.reasoning) throw new Error("Empty response — the model returned no content.");
+  } catch(e){
+    if (e.name === "AbortError") m.halted = true;
+    else m.err = e.message || String(e);
+  } finally {
+    setBusy(false);
+    controller = null;
+    finalizeMsgEl(el, m, idx);
+    persistMsgs();
+    updateStatus(m);
+    if (m.err){
+      const elc = $("statConn");
+      elc.textContent = "FAULT"; elc.className = "bad";
+      setTimeout(updateConn, 4000);
+    }
+    if (!m.err && !m.halted && m.content) speak(m.content);
+  }
+}
+function send(){
+  const text = input.value.trim();
+  if (!text || busy) return;
+  if (!settings.key){ toast("API key required — opening SYSTEMS.", true); openDrawer(); return; }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  const m = { role:"user", content:text, ts:Date.now() };
+  messages.push(m);
+  appendMsgEl(m, messages.length - 1);
+  persistMsgs();
+  input.value = ""; autosize();
+  runCompletion();
+}
+sendBtn.addEventListener("click", send);
+stopBtn.addEventListener("click", () => { if (controller) controller.abort(); });
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+});
+function autosize(){
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 160) + "px";
+}
+input.addEventListener("input", autosize);
+
+/* ---------- speech output ---------- */
+function speechText(t){
+  return t
+    .replace(/```[\s\S]*?```/g, " — code block on screen — ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[*_#>|`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function pickVoice(){
+  if (!("speechSynthesis" in window)) return null;
+  const vs = speechSynthesis.getVoices();
+  if (settings.voiceURI){
+    const v = vs.find(v => v.voiceURI === settings.voiceURI);
+    if (v) return v;
+  }
+  return vs.find(v => /en-GB/i.test(v.lang) && /male|daniel|george|arthur/i.test(v.name))
+      || vs.find(v => /en-GB/i.test(v.lang))
+      || vs.find(v => /^en/i.test(v.lang))
+      || null;
+}
+function speak(content){
+  if (!settings.voice || !("speechSynthesis" in window)) return;
+  let text = speechText(content);
+  if (!text) return;
+  if (text.length > 2400){
+    const cut = text.slice(0, 2400);
+    const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+    text = (stop > 400 ? cut.slice(0, stop + 1) : cut) + " The remainder is on screen.";
+  }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice();
+  if (v) u.voice = v;
+  u.rate = settings.rate || 1.0;
+  u.pitch = 0.9;
+  u.onstart = () => reactor.classList.add("speaking");
+  u.onend = u.onerror = () => reactor.classList.remove("speaking");
+  speechSynthesis.speak(u);
+}
+function refreshVoiceBtn(){
+  voiceBtn.textContent = settings.voice ? "VOICE ON" : "VOICE OFF";
+  voiceBtn.classList.toggle("active", settings.voice);
+}
+voiceBtn.addEventListener("click", () => {
+  settings.voice = !settings.voice;
+  persistSettings(); refreshVoiceBtn();
+  if (!settings.voice && "speechSynthesis" in window){ speechSynthesis.cancel(); reactor.classList.remove("speaking"); }
+  else if (settings.voice) speak("Voice systems online, " + (settings.address || "sir") + ".");
+});
+
+/* ---------- speech input ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+if (!SR) micBtn.hidden = true;
+micBtn.addEventListener("click", () => {
+  if (!SR) return;
+  if (listening){ if (rec) rec.stop(); return; }
+  rec = new SR();
+  rec.lang = navigator.language || "en-US";
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  const base = input.value;
+  rec.onresult = e => {
+    let fin = "", inter = "";
+    for (const r of e.results){ if (r.isFinal) fin += r[0].transcript; else inter += r[0].transcript; }
+    input.value = (base ? base + " " : "") + (fin || inter);
+    autosize();
+    if (fin){ rec.stop(); send(); }
+  };
+  rec.onend = () => { listening = false; micBtn.classList.remove("live"); };
+  rec.onerror = e => toast("Mic: " + e.error, true);
+  listening = true;
+  micBtn.classList.add("live");
+  rec.start();
+});
+
+/* ---------- settings drawer ---------- */
+function loadVoices(){
+  if (!("speechSynthesis" in window)) return;
+  const vs = speechSynthesis.getVoices();
+  const sel = $("voiceSel");
+  sel.innerHTML = "";
+  const auto = document.createElement("option");
+  auto.value = ""; auto.textContent = "Auto — prefer en-GB";
+  sel.appendChild(auto);
+  vs.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.voiceURI;
+    o.textContent = v.name + " (" + v.lang + ")";
+    sel.appendChild(o);
+  });
+  sel.value = settings.voiceURI || "";
+}
+if ("speechSynthesis" in window){
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+function openDrawer(){
+  $("keyIn").value = settings.key;
+  $("baseIn").value = settings.base;
+  $("addrIn").value = settings.address;
+  $("depthIn").value = settings.depth;
+  $("tempIn").value = settings.temp;
+  $("reasonIn").checked = settings.reasoning;
+  $("voiceIn").checked = settings.voice;
+  $("rateIn").value = settings.rate;
+  $("promptIn").value = settings.prompt;
+  loadVoices();
+  drawer.classList.add("open");
+  scrim.classList.add("show");
+}
+function closeDrawer(){ drawer.classList.remove("open"); scrim.classList.remove("show"); }
+$("setBtn").addEventListener("click", openDrawer);
+$("closeDrawer").addEventListener("click", closeDrawer);
+scrim.addEventListener("click", closeDrawer);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+$("keyShow").addEventListener("click", () => {
+  const k = $("keyIn");
+  k.type = k.type === "password" ? "text" : "password";
+  $("keyShow").textContent = k.type === "password" ? "SHOW" : "HIDE";
+});
+$("saveBtn").addEventListener("click", () => {
+  let base = $("baseIn").value.trim().replace(/\/+$/, "");
+  if (!/^https?:\/\//.test(base)){ toast("Base URL must start with http(s)://", true); return; }
+  settings.key = $("keyIn").value.trim();
+  settings.base = base;
+  settings.address = $("addrIn").value.trim() || "sir";
+  settings.depth = Math.max(2, Math.min(100, parseInt($("depthIn").value, 10) || 24));
+  settings.temp = $("tempIn").value.trim();
+  settings.reasoning = $("reasonIn").checked;
+  settings.voice = $("voiceIn").checked;
+  settings.voiceURI = $("voiceSel").value;
+  settings.rate = parseFloat($("rateIn").value) || 1.0;
+  settings.prompt = $("promptIn").value.trim() || JARVIS_PROMPT;
+  persistSettings(); refreshVoiceBtn(); updateConn(); renderCaps();
+  toast("Systems updated.");
+  closeDrawer();
+});
+$("resetPrompt").addEventListener("click", () => { $("promptIn").value = JARVIS_PROMPT; });
+$("exportBtn").addEventListener("click", () => {
+  if (!messages.length){ toast("Nothing to export."); return; }
+  const lines = ["# J.A.R.V.I.S. transcript — " + new Date().toISOString(), ""];
+  messages.forEach(m => {
+    lines.push("## " + (m.role === "user" ? "You" : "J.A.R.V.I.S." + (m.model ? " · " + m.model : "")) + " — " + new Date(m.ts).toLocaleString(), "", m.content || ("[" + (m.err || "empty") + "]"), "");
+  });
+  const blob = new Blob([lines.join("\n")], { type:"text/markdown" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "jarvis-transcript-" + new Date().toISOString().slice(0, 10) + ".md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+function newChat(){
+  if (messages.length && !confirm("Wipe the current conversation?")) return;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  messages = [];
+  persistMsgs();
+  chatEl.innerHTML = "";
+  greet();
+  updateStatus(null);
+}
+$("newBtn").addEventListener("click", newChat);
+$("clearBtn").addEventListener("click", () => { newChat(); closeDrawer(); });
+
+/* ---------- live catalog sync ---------- */
+$("syncBtn").addEventListener("click", async () => {
+  if (!settings.key){ toast("Add your API key first.", true); openDrawer(); return; }
+  const btn = $("syncBtn");
+  btn.disabled = true; btn.textContent = "SYNCING";
+  try {
+    const res = await fetch(settings.base + "/models", { headers:{ "Authorization":"Bearer " + settings.key } });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const j = await res.json();
+    const list = (j.data || j.models || []).map(x => typeof x === "string" ? x : x.id).filter(Boolean);
+    if (!list.length) throw new Error("no models in response");
+    const known = new Set(MODELS.map(m => m.id));
+    const live = new Set(list);
+    let added = 0, revived = 0;
+    MODELS.forEach(m => { if (m.off && live.has(m.id)){ m.off = false; revived++; } });
+    list.forEach(id => {
+      if (!known.has(id)){
+        MODELS.push({ id, name:id, provider:"Live catalog", caps:"", ctx:"?", max:"?", off:false, chat:true, kind:"text" });
+        added++;
+      }
+    });
+    buildModelSelect(); renderCaps();
+    toast("Catalog synced — " + list.length + " live, " + added + " new, " + revived + " revived.");
+  } catch(e){
+    toast("Sync failed: " + e.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = "SYNC";
+  }
+});
+
+/* ---------- greeting + boot ---------- */
+function greet(){
+  const h = new Date().getHours();
+  const part = h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
+  const addr = settings.address || "sir";
+  const link = settings.key
+    ? "Neural link is live — speak your mind."
+    : "I'll need an API key before I can think out loud — open **SYSTEMS** and paste yours.";
+  const content = "Good " + part + ", " + addr + ". All systems nominal. " + link +
+    "\n\nModel on the bench: **" + settings.model + "**. Ask for briefings, analysis, code, or a second opinion — I'll keep it precise.";
+  const m = { role:"assistant", content, local:true, model:settings.model, ts:Date.now() };
+  messages.push(m);
+  const el = appendMsgEl(m, messages.length - 1);
+  finalizeMsgEl(el, m, messages.length - 1);
+  persistMsgs();
+}
+function boot(){
+  const el = $("boot"), log = $("bootlog");
+  const lines = [
+    "STARK INDUSTRIES — SECURE UPLINK",
+    "loading kernel modules ......... OK",
+    "calibrating arc reactor ........ OK",
+    "neural lattice ................. ONLINE",
+    "J.A.R.V.I.S. at your service."
+  ];
+  let i = 0, finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    el.classList.add("done");
+    setTimeout(() => el.remove(), 600);
+  };
+  const step = () => {
+    if (finished) return;
+    if (i < lines.length){ log.textContent += lines[i++] + "\n"; setTimeout(step, 240); }
+    else setTimeout(finish, 350);
+  };
+  el.addEventListener("click", finish);
+  step();
+}
+
+/* ---------- init ---------- */
+buildModelSelect();
+renderCaps();
+refreshVoiceBtn();
+messages.forEach((m, i) => {
+  const el = appendMsgEl(m, i);
+  finalizeMsgEl(el, m, i);
+});
+if (!messages.length) greet();
+updateStatus(messages.slice().reverse().find(m => m.usage) || null);
+updateConn();
+autosize();
+boot();
+</script>
+</body>
+</html>
