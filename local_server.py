@@ -4,7 +4,8 @@
 import http.server, urllib.request, urllib.error, os, sys
 
 UPSTREAM = "https://ai.tryflama.com"
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
+PORT = int(os.environ.get("PORT") or (sys.argv[1] if len(sys.argv) > 1 else 8787))
+HOST = os.environ.get("HOST", "127.0.0.1")
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = HERE
 for _cand in ("site", "public"):
@@ -21,7 +22,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def _cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, x-api-key, anthropic-version, anthropic-beta")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, x-api-key, anthropic-version, anthropic-beta, Accept")
     def _empty(self, code):
         self.send_response(code); self._cors()
         self.send_header("Content-Length", "0"); self.end_headers()
@@ -82,8 +83,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.close_connection = True
 
 if __name__ == "__main__":
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    print("J.A.R.V.I.S. console:  http://localhost:%d" % PORT)
+    srv = http.server.ThreadingHTTPServer((HOST, PORT), Handler)
+    print("J.A.R.V.I.S. console:  http://%s:%d" % (HOST, PORT))
     print("Relay:                 /v1/*  ->  " + UPSTREAM + "/v1/*")
     print("Ctrl+C to stop.")
     try:

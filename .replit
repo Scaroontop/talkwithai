@@ -1,0 +1,10 @@
+entrypoint = "site/index.html"
+run = "HOST=0.0.0.0 python3 local_server.py"
+
+[[ports]]
+localPort = 8787
+externalPort = 80
+
+[deployment]
+deploymentTarget = "cloudrun"
+run = "HOST=0.0.0.0 python3 local_server.py"
