@@ -1,0 +1,14 @@
+{
+  "outputDirectory": "site",
+  "rewrites": [
+    {
+      "source": "/v1/:path*",
+      "destination": "/api/relay?__path=:path*"
+    }
+  ],
+  "functions": {
+    "api/relay.js": {
+      "maxDuration": 300
+    }
+  }
+}
